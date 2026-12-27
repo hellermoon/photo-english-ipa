@@ -1,0 +1,70 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    # 液态玻璃 API（.glassEffect / GlassEffectContainer / .buttonStyle(.glass)）
+    # 需要 Xcode 26 SDK 才能编译，macos-14 自带 Xcode 较旧会直接报错，
+    # 因此用 macos-26 runner（自带 Xcode 26）。
+    # Fallback：若 macos-26 runner 暂不可用，可改回 macos-15 并在下面
+    # 「Select latest Xcode」步骤选到 Xcode 26（若镜像里有）；
+    # 若镜像里只有 Xcode 16 及更旧，必须先把 GlassStyle.swift 里的
+    # iOS 26 分支删掉/注释（只保留 ultraThinMaterial 回退）才能编译，
+    # 否则 glassEffect 等符号不存在、构建必失败。
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
+          XCODE_MAJOR=$(xcodebuild -version | head -n 1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$XCODE_MAJOR" -lt 26 ]; then
+            echo "::error::需要 Xcode 26+ 才能编译液态玻璃 API，当前 Xcode 主版本为 $XCODE_MAJOR。请换 macos-26 runner，或按 workflow 顶部 fallback 说明去掉 GlassStyle.swift 的 iOS 26 分支。"
+            exit 1
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild \
+            -project PhotoEnglish.xcodeproj \
+            -scheme PhotoEnglish \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package no-sign.ipa
+        run: |
+          rm -rf Payload no-sign.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/PhotoEnglish.app Payload/
+          zip -r no-sign.ipa Payload
+          ls -lh no-sign.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: no-sign-ipa
+          path: no-sign.ipa
+          if-no-files-found: error
