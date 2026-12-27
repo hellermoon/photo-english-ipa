@@ -5,7 +5,8 @@ SwiftUI + WKWebView 全屏套壳「拍照识物学英文」空间，编译为未
 
 - Bundle ID：`com.kalpa.photoenglish`
 - App 名：拍照识物
-- 最低系统：iOS 16
+- 最低系统：iOS 16（iOS 26 自动启用 Apple 液态玻璃 Liquid Glass，
+  低版本回退 ultraThinMaterial 玻璃质感；编译需 Xcode 26 SDK）
 - 工程生成：XcodeGen（`project.yml`），不提交 `.xcodeproj`
 
 ## 空间链接（不写死在代码里）
@@ -42,6 +43,8 @@ zip -r no-sign.ipa Payload
 
 ## 功能
 
+- 液态玻璃 UI：渐变光晕衬底 + 玻璃卡片/输入框/按钮/图标徽章，
+  深色模式适配，入场与状态动画过渡（`PhotoEnglish/GlassStyle.swift`）
 - 首次启动粘贴空间链接（https 校验），本地保存，下次直达；右下角按钮可更换
 - 全屏 WKWebView 加载空间链接，持久化 cookie / localStorage
 - 相机、相册、麦克风权限用途说明（中文）；网页 getUserMedia 自动授权
