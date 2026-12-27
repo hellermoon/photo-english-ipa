@@ -1,0 +1,6 @@
+*.xcodeproj/
+build/
+Payload/
+no-sign.ipa
+.DS_Store
+PhotoEnglish/Info.plist
